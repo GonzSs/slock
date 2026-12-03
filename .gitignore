@@ -1,0 +1,14 @@
+# Compiled binary, object files, and release tarballs
+slock
+*.o
+slock-*.tar.gz
+
+# Generated from config.def.h during make
+config.h
+
+# Patch reject and backup leftovers
+*.orig
+*.rej
+
+# Downloaded raw upstream diff files
+patch/
