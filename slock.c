@@ -471,8 +471,11 @@ main(int argc, char **argv) {
 	if (nlocks != nscreens)
 		return 1;
 
-	if (lockfd >= 0 && close(lockfd) < 0)
-		fprintf(stderr, "slock: close $XSS_SLEEP_LOCK_FD: %s\n", strerror(errno));
+	if (lockfd >= 0) {
+		usleep(200000); /* allow X11 compositor to scan out lock window before suspend */
+		if (close(lockfd) < 0)
+			fprintf(stderr, "slock: close $XSS_SLEEP_LOCK_FD: %s\n", strerror(errno));
+	}
 
 	/* everything is now blank. Wait for the correct password */
 	readpw(dpy, &rr, locks, nscreens, hash);
