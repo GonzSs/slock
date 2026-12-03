@@ -6,7 +6,9 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <fcntl.h>
 #include <grp.h>
+#include <limits.h>
 #include <pwd.h>
 #include <stdarg.h>
 #include <stdlib.h>
@@ -57,7 +59,6 @@ die(const char *errstr, ...)
 }
 
 #ifdef __linux__
-#include <fcntl.h>
 #include <linux/oom.h>
 
 static void
@@ -299,6 +300,28 @@ lockscreen(Display *dpy, struct xrandr *rr, int screen)
 	return NULL;
 }
 
+static int
+get_xss_sleep_lock_fd(void)
+{
+	char *env_str, *end;
+	long env_val;
+
+	env_str = getenv("XSS_SLEEP_LOCK_FD");
+	if (!env_str || !*env_str)
+		return -1;
+
+	errno = 0;
+	env_val = strtol(env_str, &end, 10);
+	if (errno ||
+	    *end ||
+            (env_val <= STDERR_FILENO || env_val > INT_MAX)) {
+		fprintf(stderr, "slock: strtol $XSS_SLEEP_LOCK_FD: %s\n",
+		        errno ? strerror(errno) : "invalid value");
+		return -1;
+	}
+	return (int)env_val;
+}
+
 static void
 usage(void)
 {
@@ -316,12 +339,25 @@ main(int argc, char **argv) {
 	const char *hash;
 	Display *dpy;
 	int s, nlocks, nscreens;
+	int lockfd;
 
 	if (argc > 1 && !strcmp(argv[1], "-v")) {
 		puts("slock-"VERSION);
 		return 0;
 	} else if (argc > 1) {
 		usage();
+	}
+
+	lockfd = get_xss_sleep_lock_fd();
+	if (lockfd >= 0) {
+		int flags = fcntl(lockfd, F_GETFD);
+		if (flags < 0) {
+			fprintf(stderr, "slock: fcntl $XSS_SLEEP_LOCK_FD F_GETFD: %s\n",
+			strerror(errno));
+		} else if (fcntl(lockfd, F_SETFD, flags | FD_CLOEXEC) == -1) {
+			fprintf(stderr, "slock: fcntl $XSS_SLEEP_LOCK_FD F_SETFD: %s\n",
+			strerror(errno));
+		}
 	}
 
 	/* validate drop-user and -group */
@@ -374,6 +410,9 @@ main(int argc, char **argv) {
 	/* did we manage to lock everything? */
 	if (nlocks != nscreens)
 		return 1;
+
+	if (lockfd >= 0 && close(lockfd) < 0)
+		fprintf(stderr, "slock: close $XSS_SLEEP_LOCK_FD: %s\n", strerror(errno));
 
 	/* everything is now blank. Wait for the correct password */
 	readpw(dpy, &rr, locks, nscreens, hash);
