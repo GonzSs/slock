@@ -5,7 +5,7 @@ static const char *group = "nobody";
 static const char *colorname[NUMCOLS] = {
     [BACKGROUND] = "black", /* after initialization */
     [INIT] = "#2d2d2d",     /* after initialization */
-    [INPUT] = "#005577",    /* during input */
+    [INPUT] = "#10A0CC",    /* during input */
     [FAILED] = "#CC3333",   /* wrong password */
 };
 
@@ -13,7 +13,7 @@ static const char *colorname[NUMCOLS] = {
 static const int failonclear = 1;
 
 /* insert grid pattern with scale 1:1, the size can be changed with logosize */
-static const int logosize = 12;
+static const int logosize = 18;
 static const int logow =
     20; /* grid width and height for right center alignment */
 static const int logoh = 20;
